@@ -29,6 +29,7 @@ import { AvailabilityManager } from './availability-manager';
 import { PortfolioManager } from './portfolio-manager';
 import { roundToApproximate } from '@/lib/location';
 import { KENYAN_LOCATIONS, formatCurrency, formatKenyanDateTime } from '@/lib/kenya';
+import { unwrapRelation, type EmbeddedRelation } from '@/lib/supabase/relations';
 import { DashboardShell, type DashboardNavItem } from '@/components/dashboard/dashboard-shell';
 import { AnalyticsChart } from '@/components/dashboard/analytics-chart';
 import { Badge, VerifiedBadge } from '@/components/ui/badge';
@@ -80,9 +81,9 @@ export type ProviderBooking = {
   proposed_at: string | null;
   status: string;
   created_at: string;
-  services: { name: string }[] | { name: string } | null;
+  services: EmbeddedRelation<{ name: string }>;
   messages: ProviderMessage[];
-  quotations: ProviderQuotation[];
+  quotations: EmbeddedRelation<ProviderQuotation>;
 };
 
 export type ProviderNotification = {
@@ -228,8 +229,8 @@ export function ProviderDashboard({
     [bookings],
   );
 
-  const quotedBookings = bookings.filter((b) => Array.isArray(b.quotations) && b.quotations.length > 0);
-  const acceptedQuotes = quotedBookings.filter((b) => b.quotations[0]?.status === 'accepted').length;
+  const quotedBookings = bookings.filter((b) => Boolean(unwrapRelation(b.quotations)));
+  const acceptedQuotes = quotedBookings.filter((b) => unwrapRelation(b.quotations)?.status === 'accepted').length;
   const quoteConversion =
     quotedBookings.length > 0 ? `${Math.round((acceptedQuotes / quotedBookings.length) * 100)}%` : '—';
 
@@ -293,8 +294,8 @@ export function ProviderDashboard({
   const activeThread = bookings.find((b) => b.id === selectedThreadId) || bookings[0] || null;
 
   function renderRequestCard(booking: ProviderBooking) {
-    const service = Array.isArray(booking.services) ? booking.services[0] : booking.services;
-    const quote = Array.isArray(booking.quotations) ? booking.quotations[0] : null;
+    const service = unwrapRelation(booking.services);
+    const quote = unwrapRelation(booking.quotations);
     const messages = booking.messages || [];
     const unread = messages.filter((m) => m.recipient_id === profile.profile_id && !m.read_at).length;
 
@@ -708,7 +709,7 @@ export function ProviderDashboard({
             <div className="ds-inbox-grid">
               <div className="ds-inbox-threads">
                 {bookings.map((b) => {
-                  const service = Array.isArray(b.services) ? b.services[0] : b.services;
+                  const service = unwrapRelation(b.services);
                   const unread = (b.messages || []).filter(
                     (m) => m.recipient_id === profile.profile_id && !m.read_at,
                   ).length;

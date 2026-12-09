@@ -7,7 +7,7 @@ export function PrelaunchBanner() {
         <ShieldAlert size={16} aria-hidden="true" />
         <span>
           <strong>Pre-launch:</strong> Doorstep is under legal and operational review in Kenya. No online payments are
-          collected. Professional document uploads remain disabled; never upload national IDs or sensitive records.
+          collected or enabled. Professional document uploads remain disabled; never upload national IDs or sensitive records.
         </span>
       </div>
     </aside>

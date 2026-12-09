@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { CheckCircle2, Info } from 'lucide-react';
-import { KENYAN_LOCATIONS, formatCurrency } from '@/lib/kenya';
+import { KENYAN_LOCATIONS, formatCurrency, getNairobiTodayDate } from '@/lib/kenya';
 
 export function SampleBookingForm({
   services,
@@ -91,7 +91,7 @@ export function SampleBookingForm({
       <div className="ds-form-grid">
         <label className="ds-field">
           Preferred date
-          <input className="ds-input" type="date" min={new Date().toISOString().slice(0, 10)} required />
+          <input className="ds-input" type="date" min={getNairobiTodayDate()} required />
         </label>
         <label className="ds-field">
           Preferred time (EAT)

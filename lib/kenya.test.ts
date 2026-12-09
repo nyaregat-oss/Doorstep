@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency, getCategoryBrowseUrl, getCategoryImage, HOMEPAGE_CATEGORIES, KENYAN_LOCATIONS } from './kenya';
+import {
+  formatCurrency,
+  getCategoryBrowseUrl,
+  getCategoryImage,
+  getNairobiTodayDate,
+  HOMEPAGE_CATEGORIES,
+  KENYAN_LOCATIONS,
+} from './kenya';
 
 describe('Kenyan market utilities', () => {
   it('formats KES amounts cleanly without unnecessary decimals', () => {
@@ -20,5 +27,10 @@ describe('Kenyan market utilities', () => {
     expect(getCategoryImage('IT support')).toBe('/images/cat-technology.jpg');
     expect(getCategoryImage('Unknown')).toBe('/images/cat-other.jpg');
     expect(KENYAN_LOCATIONS.some((loc) => loc.includes('Westlands'))).toBe(true);
+  });
+
+  it('formats current date in Africa/Nairobi timezone instead of UTC', () => {
+    // 2026-06-15T22:30:00Z is already 2026-06-16 01:30 EAT (UTC+3).
+    expect(getNairobiTodayDate(new Date('2026-06-15T22:30:00.000Z'))).toBe('2026-06-16');
   });
 });

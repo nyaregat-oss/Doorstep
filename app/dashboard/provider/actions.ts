@@ -45,6 +45,9 @@ export async function saveProviderProfileAction(formData: FormData): Promise<Pro
   ) {
     return { error: 'Check the business name, headline, location, description, and experience fields.' };
   }
+  if (categoryId && !/^[0-9a-f-]{36}$/i.test(categoryId)) {
+    return { error: 'Choose a valid service category.' };
+  }
   if (center.error) return { error: center.error };
 
   try {

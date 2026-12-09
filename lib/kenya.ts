@@ -218,3 +218,13 @@ export function formatKenyanDateTime(value: string): string {
     timeZone: 'Africa/Nairobi',
   }).format(date);
 }
+
+/** Returns YYYY-MM-DD in East Africa Time (Africa/Nairobi). */
+export function getNairobiTodayDate(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Nairobi',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}

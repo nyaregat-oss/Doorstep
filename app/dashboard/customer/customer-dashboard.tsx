@@ -15,6 +15,7 @@ import {
 } from '@/app/booking-actions';
 import { submitReviewAction, toggleSaveProviderAction, updateCustomerProfileAction } from './actions';
 import { formatCurrency, formatKenyanDateTime, getCategoryImage } from '@/lib/kenya';
+import { unwrapRelation, type EmbeddedRelation } from '@/lib/supabase/relations';
 import { DashboardShell, type DashboardNavItem } from '@/components/dashboard/dashboard-shell';
 import { Badge, VerifiedBadge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,6 +30,8 @@ export type CustomerMessage = {
   created_at: string;
 };
 
+export type CustomerQuotation = { id: string; amount: number | string; currency: string; message: string; status: string };
+
 export type CustomerBooking = {
   id: string;
   provider_id: string;
@@ -39,10 +42,10 @@ export type CustomerBooking = {
   proposed_at: string | null;
   status: string;
   created_at: string;
-  services: { name: string }[] | { name: string } | null;
-  provider_profiles: { business_name: string }[] | { business_name: string } | null;
+  services: EmbeddedRelation<{ name: string }>;
+  provider_profiles: EmbeddedRelation<{ business_name: string }>;
   messages: CustomerMessage[];
-  quotations: Array<{ id: string; amount: number | string; currency: string; message: string; status: string }>;
+  quotations: EmbeddedRelation<CustomerQuotation>;
 };
 
 export type CustomerNotification = {
@@ -304,11 +307,9 @@ export function CustomerDashboard({
             ) : filteredBookings.length > 0 ? (
               <div className="ds-request-list">
                 {filteredBookings.map((booking) => {
-                  const provider = Array.isArray(booking.provider_profiles)
-                    ? booking.provider_profiles[0]
-                    : booking.provider_profiles;
-                  const service = Array.isArray(booking.services) ? booking.services[0] : booking.services;
-                  const quote = Array.isArray(booking.quotations) ? booking.quotations[0] : null;
+                  const provider = unwrapRelation(booking.provider_profiles);
+                  const service = unwrapRelation(booking.services);
+                  const quote = unwrapRelation(booking.quotations);
                   const messages = booking.messages || [];
                   const canReview = booking.status === 'completed' && !reviewedBookingIds.has(booking.id);
 
@@ -508,8 +509,8 @@ export function CustomerDashboard({
             <div className="ds-inbox-grid">
               <div className="ds-inbox-threads">
                 {bookings.map((b) => {
-                  const provider = Array.isArray(b.provider_profiles) ? b.provider_profiles[0] : b.provider_profiles;
-                  const service = Array.isArray(b.services) ? b.services[0] : b.services;
+                  const provider = unwrapRelation(b.provider_profiles);
+                  const service = unwrapRelation(b.services);
                   const unread = (b.messages || []).filter((m) => m.recipient_id === userId && !m.read_at).length;
                   const isCurrent = activeThread?.id === b.id;
                   return (
@@ -536,10 +537,7 @@ export function CustomerDashboard({
                   <div className="ds-panel-head" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
                     <div>
                       <strong>
-                        {(Array.isArray(activeThread.provider_profiles)
-                          ? activeThread.provider_profiles[0]
-                          : activeThread.provider_profiles
-                        )?.business_name || 'Provider'}
+                        {unwrapRelation(activeThread.provider_profiles)?.business_name || 'Provider'}
                       </strong>
                       <p className="ds-muted" style={{ fontSize: '0.84rem' }}>
                         {activeThread.location} · {formatKenyanDateTime(activeThread.preferred_at)}
@@ -606,11 +604,9 @@ export function CustomerDashboard({
           {savedProviders.length > 0 ? (
             <div className="ds-pro-grid">
               {savedProviders.map((item) => {
-                const pro = Array.isArray(item.provider_profiles)
-                  ? item.provider_profiles[0]
-                  : item.provider_profiles;
+                const pro = unwrapRelation(item.provider_profiles);
                 if (!pro) return null;
-                const cat = Array.isArray(pro.categories) ? pro.categories[0]?.name : pro.categories?.name;
+                const cat = unwrapRelation(pro.categories)?.name;
                 return (
                   <article className="ds-pro-card" key={item.provider_id}>
                     <div className="ds-pro-media">
@@ -673,9 +669,7 @@ export function CustomerDashboard({
           {reviews.length > 0 ? (
             <div>
               {reviews.map((review) => {
-                const pro = Array.isArray(review.provider_profiles)
-                  ? review.provider_profiles[0]
-                  : review.provider_profiles;
+                const pro = unwrapRelation(review.provider_profiles);
                 return (
                   <article className="ds-review-item" key={review.id}>
                     <div className="ds-actions-row" style={{ justifyContent: 'space-between' }}>

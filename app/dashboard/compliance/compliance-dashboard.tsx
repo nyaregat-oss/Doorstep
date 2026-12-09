@@ -9,6 +9,7 @@ import {
   reviewVerificationAction,
 } from './actions';
 import { formatKenyanDateTime } from '@/lib/kenya';
+import { unwrapRelation, type EmbeddedRelation } from '@/lib/supabase/relations';
 import { DashboardShell, type DashboardNavItem } from '@/components/dashboard/dashboard-shell';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -18,7 +19,7 @@ export type ComplianceCategoryRow = {
   state: string;
   required_verification_kinds: string[];
   review_reference: string | null;
-  categories: { name: string }[] | { name: string } | null;
+  categories: EmbeddedRelation<{ name: string }>;
 };
 
 export type WorkerVerificationRow = {
@@ -273,7 +274,7 @@ export function ComplianceDashboardClient({
 
           <div className="ds-request-list">
             {filteredCategories.map((row) => {
-              const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+              const cat = unwrapRelation(row.categories);
               return (
                 <article className="ds-card ds-request-card" key={row.category_id}>
                   <div className="ds-request-top">
@@ -392,8 +393,8 @@ export function ComplianceDashboardClient({
 
                   {reviews
                     .filter((review) => review.verification_id === item.id)
-                    .map((review) => (
-                      <p className="ds-muted" key={review.created_at} style={{ fontSize: '0.84rem' }}>
+                    .map((review, index) => (
+                      <p className="ds-muted" key={`${review.verification_id}-${review.created_at}-${index}`} style={{ fontSize: '0.84rem' }}>
                         Prior staff review ({review.decision}): {review.internal_note || 'No internal note'}
                       </p>
                     ))}

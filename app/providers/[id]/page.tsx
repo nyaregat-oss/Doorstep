@@ -357,7 +357,7 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
                   <li key={day.weekday}>
                     <strong>{weekdayNames[day.weekday]}</strong>
                     <span className="tabular-nums ds-muted">
-                      {day.start_time.slice(0, 5)}–{day.end_time.slice(0, 5)} EAT
+                      {day.start_time?.slice(0, 5)}–{day.end_time?.slice(0, 5)} EAT
                     </span>
                   </li>
                 ))}
