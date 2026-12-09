@@ -60,9 +60,19 @@ test.describe('Doorstep marketplace discovery & profile flows', () => {
     await expect(page.getByRole('dialog', { name: 'Filter services' })).toBeVisible();
     await page.getByRole('button', { name: 'Close filters' }).click();
 
-    await page.getByRole('button', { name: 'Open navigation menu' }).click();
-    await expect(page.getByRole('dialog', { name: 'Mobile menu' })).toBeVisible();
+    const menuButton = page.getByRole('button', { name: 'Open navigation menu' });
+    await menuButton.click();
+    const mobileMenu = page.getByRole('dialog', { name: 'Mobile menu' });
+    await expect(mobileMenu).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close navigation menu' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(mobileMenu).toBeHidden();
+    await expect(menuButton).toBeFocused();
+
+    await menuButton.click();
+    await expect(mobileMenu).toBeVisible();
     await page.getByRole('button', { name: 'Close navigation menu' }).click();
+    await expect(mobileMenu).toBeHidden();
 
     for (const route of ['/terms', '/privacy', '/report', '/dashboard', '/login', '/register']) {
       const response = await page.goto(route);

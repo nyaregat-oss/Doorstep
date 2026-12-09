@@ -2,6 +2,12 @@
 
 Doorstep is a two-sided service marketplace. The landing page and illustrative provider information use sample data; registration and account routes connect to Supabase when configured.
 
+## Production backend status
+
+Supabase is the active production backend.
+
+Payment collection is intentionally disabled. `PAYMENTS_ENABLED` defaults to `false`, and no UI or API should enable M-Pesa collection until a licensed PSP integration, signed callback verification, idempotency, reconciliation, and transaction ledger are implemented.
+
 ## Requirements
 
 - Node.js 20 or newer

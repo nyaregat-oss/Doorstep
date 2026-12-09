@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -27,6 +27,61 @@ export function SiteHeaderClient({ session }: { session: HeaderSession }) {
   const pathname = usePathname();
   const { dark, toggle } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const drawer = drawerRef.current;
+    const menuButton = menuButtonRef.current;
+    if (!drawer) return;
+
+    const focusable = Array.from(
+      drawer.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    const first = drawer.querySelector<HTMLElement>('[aria-label="Close navigation menu"]') ?? focusable[0];
+    const last = focusable[focusable.length - 1];
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    first?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      if (!drawer) return;
+
+      if (!first || !last) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+
+      if (!drawer.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      menuButton?.focus();
+    };
+  }, [menuOpen]);
 
   return (
     <header className="ds-header">
@@ -90,7 +145,9 @@ export function SiteHeaderClient({ session }: { session: HeaderSession }) {
             type="button"
             className="ds-icon-btn ds-mobile-toggle"
             aria-label="Open navigation menu"
+            aria-controls="mobile-navigation-dialog"
             aria-expanded={menuOpen}
+            ref={menuButtonRef}
             onClick={() => setMenuOpen(true)}
           >
             <Menu size={20} aria-hidden="true" />
@@ -111,9 +168,12 @@ export function SiteHeaderClient({ session }: { session: HeaderSession }) {
           >
             <motion.div
               className="ds-drawer-panel"
+              id="mobile-navigation-dialog"
               role="dialog"
               aria-modal="true"
               aria-label="Mobile menu"
+              tabIndex={-1}
+              ref={drawerRef}
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}

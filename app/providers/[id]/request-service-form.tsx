@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Info, ShieldCheck } from 'lucide-react';
 import { createBookingAction } from '@/app/booking-actions';
-import { KENYAN_LOCATIONS, formatCurrency } from '@/lib/kenya';
+import { KENYAN_LOCATIONS, formatCurrency, getNairobiTodayDate } from '@/lib/kenya';
 import { useToast } from '@/components/ui/toast';
 
 type ServiceOption = { id: string; name: string; starting_price: number | string; currency: string };
@@ -30,7 +30,7 @@ export function RequestServiceForm({
     if (selectedServiceId) setServiceId(selectedServiceId);
   }, [selectedServiceId]);
 
-  const minDate = new Date().toISOString().slice(0, 10);
+  const minDate = getNairobiTodayDate();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
