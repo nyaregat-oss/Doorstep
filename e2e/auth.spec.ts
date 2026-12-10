@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 const mailboxUrl = process.env.E2E_MAILBOX_URL;
-const hasAuthBackend = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && mailboxUrl);
+const hasAuthBackend = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) && mailboxUrl);
 
 async function readConfirmationUrl(request: APIRequestContext, email: string): Promise<string> {
   const mailbox = `${mailboxUrl}/api/v1/mailbox/${encodeURIComponent(email)}`;

@@ -9,7 +9,10 @@ async function adminClient() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
   const { data, error } = await supabase.rpc('is_compliance_admin');
-  if (error || !data) redirect('/dashboard');
+  if (error || !data) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    redirect(profile?.role === 'provider' ? '/dashboard/provider' : '/dashboard/customer');
+  }
   return { supabase, user };
 }
 

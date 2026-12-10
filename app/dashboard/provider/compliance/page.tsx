@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
@@ -5,6 +6,7 @@ import { submitVerificationAction } from '../compliance-actions';
 import { isLaunchGateEnabled } from '@/lib/launch-gate';
 
 export const metadata: Metadata = { title: 'Provider checks | Doorstep' };
+type ProviderVerification = { id: string; kind: string; credential_name: string; status: string; expires_on: string | null; provider_message: string | null };
 
 export default async function ProviderCompliancePage({ searchParams }: { searchParams: Promise<{ submitted?: string; error?: string }> }) {
   const params = await searchParams;
@@ -16,14 +18,14 @@ export default async function ProviderCompliancePage({ searchParams }: { searchP
   } catch { redirect('/login'); }
   if (!user) redirect('/login');
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (profile?.role !== 'provider') redirect('/dashboard');
+  if (profile?.role !== 'provider') redirect('/dashboard/customer');
   const result = await supabase.from('worker_verifications')
     .select('id,kind,credential_name,issuing_authority,scope,expires_on,status,provider_message,created_at')
     .eq('provider_id', user.id).order('created_at', { ascending: false });
   const launchGateEnabled = isLaunchGateEnabled();
 
   return <main className="wrap auth-wrap">
-    <a className="logo" href="/"><i/>Doorstep</a>
+    <Link className="logo" href="/"><i/>Doorstep</Link>
     <section className="card auth-card">
       <p className="eyebrow">Provider checks</p><h1>Credentials and qualifications</h1>
       <p>Submit professional licence, qualification, or reference information for staff review. A submitted record is not approved until reviewed. Identity-document and biometric checks are not collected in this prototype; those require a separate privacy and legal review. A Doorstep document review does not replace a regulator’s licence or establish general professional competence.</p>
@@ -45,8 +47,8 @@ export default async function ProviderCompliancePage({ searchParams }: { searchP
         </fieldset>
       </form>
       <h2>Your submissions</h2>{result.error && <p className="auth-error">Compliance records are unavailable. Apply the newest database migration.</p>}
-      {result.data?.length ? <ul>{result.data.map((item: any) => <li key={item.id}>{item.kind.replaceAll('_', ' ')} · {item.credential_name} · {item.status}{item.expires_on ? ` · expires ${item.expires_on}` : ''}{item.provider_message ? ` · reviewer message: ${item.provider_message}` : ''}</li>)}</ul> : <p className="muted">No submissions yet.</p>}
-      <a className="auth-link" href="/dashboard/provider">Back to provider workspace</a>
+      {result.data?.length ? <ul>{(result.data as ProviderVerification[]).map((item) => <li key={item.id}>{item.kind.replaceAll('_', ' ')} · {item.credential_name} · {item.status}{item.expires_on ? ` · expires ${item.expires_on}` : ''}{item.provider_message ? ` · reviewer message: ${item.provider_message}` : ''}</li>)}</ul> : <p className="muted">No submissions yet.</p>}
+      <Link className="auth-link" href="/dashboard/provider">Back to provider workspace</Link>
     </section>
   </main>;
 }

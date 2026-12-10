@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { submitPrivacyRequest } from './actions';
@@ -29,7 +30,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
   } catch { /* A static notice remains available before Supabase is configured. */ }
 
   return <main className="wrap auth-wrap">
-    <a className="logo" href="/"><i/>Doorstep</a>
+    <Link className="logo" href="/"><i/>Doorstep</Link>
     <section className="card auth-card">
       <p className="eyebrow">Privacy information · pre-launch draft</p>
       <h1>Your information</h1>
@@ -49,10 +50,10 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
         <label>Request type<select name="request_kind" required>{requestOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Details (do not include identity numbers or passwords)<textarea name="details" maxLength={1200} rows={4} placeholder="Describe the information or processing you are asking about."/></label>
         <button className="btn" type="submit">Submit privacy request</button>
-      </form> : <p className="note"><a href="/login">Sign in</a> to submit a request. If you cannot access your account, contact Doorstep through the support channel provided to you.</p>}
+      </form> : <p className="note"><Link href="/login">Sign in</Link> to submit a request. If you cannot access your account, contact Doorstep through the support channel provided to you.</p>}
       {requests.length > 0 && <section className="provider-panel"><h2>Your recent requests</h2><ul>{requests.map((request) => <li key={request.id}>{request.request_kind.replaceAll('_', ' ')} · {request.status.replaceAll('_', ' ')} · {new Date(request.created_at).toLocaleDateString('en-KE')}</li>)}</ul></section>}
       <p className="note">This draft needs a Kenyan privacy review before it is used as Doorstep’s final statutory privacy notice.</p>
-      <a className="auth-link" href="/report">Report a safety issue or complaint</a>
+      <Link className="auth-link" href="/report">Report a safety issue or complaint</Link>
     </section>
   </main>;
 }

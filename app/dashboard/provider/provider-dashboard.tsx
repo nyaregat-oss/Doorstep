@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 
 import { ActionForm } from '@/app/action-form';
 import { FormEvent, useState, useTransition } from 'react';
@@ -12,6 +13,14 @@ import { roundToApproximate } from '@/lib/location';
 type Category = { id: string; name: string };
 type Service = { id: string; name: string; description: string; starting_price: number; currency: string; active: boolean };
 type ProviderProfile = { profile_id: string; business_name: string; category_id: string | null; location: string; bio: string; years_experience: number };
+type ProviderMessage = { id: string; sender_id: string; body: string; created_at: string };
+type ProviderBooking = {
+  id: string; customer_id: string; customer_display_name: string; request_kind: string; description: string;
+  location: string; preferred_at: string; proposed_at: string | null; status: string;
+  services: { name: string } | { name: string }[] | null; messages: ProviderMessage[] | null;
+  quotations: Array<{ id: string; amount: number; currency: string; message: string; status: string }> | null;
+};
+type ProviderNotification = { id: string; body: string; read_at: string | null; created_at: string };
 
 export function ProviderDashboard({ profile, serviceCenter, categories, services, categoryError, categoryReviewState, requiredVerificationKinds, databaseError, portfolio, portfolioError, availability, availabilityError, bookings = [], bookingsError = false, notifications = [] }: {
   profile: ProviderProfile;
@@ -26,9 +35,9 @@ export function ProviderDashboard({ profile, serviceCenter, categories, services
   portfolioError: boolean;
   availability: Array<{ weekday: number; is_open: boolean; start_time: string | null; end_time: string | null }>;
   availabilityError: boolean;
-  bookings?: Array<any>;
+  bookings?: ProviderBooking[];
   bookingsError?: boolean;
-  notifications?: Array<any>;
+  notifications?: ProviderNotification[];
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
@@ -59,15 +68,15 @@ export function ProviderDashboard({ profile, serviceCenter, categories, services
   }
 
   return <main className="wrap auth-wrap provider-dashboard">
-    <a className="logo" href="/"><i/>Doorstep</a>
-    <header className="dashboard-heading"><div><p className="eyebrow">Provider workspace</p><h1>Grow your business</h1><p className="sub">Manage your profile, submit relevant professional credentials for review, and manage requests.</p></div><div className="acts"><a className="btn ghost" href="/dashboard/provider/compliance">Credentials</a><a className="btn ghost" href="/">View marketplace</a></div></header>
+    <Link className="logo" href="/"><i/>Doorstep</Link>
+    <header className="dashboard-heading"><div><p className="eyebrow">Provider workspace</p><h1>Grow your business</h1><p className="sub">Manage your profile, submit relevant professional credentials for review, and manage requests.</p></div><div className="acts"><Link className="btn ghost" href="/dashboard/provider/compliance">Credentials</Link><Link className="btn ghost" href="/">View marketplace</Link></div></header>
     <section className="stats" aria-label="Business overview">
       <div className="card"><span>Services</span><b>{databaseError ? '—' : services.length}</b></div>
       <div className="card"><span>Published</span><b>{databaseError ? '—' : activeCount}</b></div>
       <div className="card"><span>Requests</span><b>{bookingsError ? '—' : bookings.length}</b><small>Customer bookings and quote requests</small></div>
     </section>
 
-    {categoryReviewState !== 'approved' ? <p className="banner">Live profiles and services in this category are hidden until compliance review is recorded. Current status: {categoryReviewState}. Customer requests are disabled.</p> : requiredVerificationKinds.length > 0 && <p className="banner">This category requires approved checks: {requiredVerificationKinds.join(', ')}. Submit current records in <a href="/dashboard/provider/compliance">Credentials</a>. Expired or unapproved checks prevent publishing.</p>}
+    {categoryReviewState !== 'approved' ? <p className="banner">Live profiles and services in this category are hidden until compliance review is recorded. Current status: {categoryReviewState}. Customer requests are disabled.</p> : requiredVerificationKinds.length > 0 && <p className="banner">This category requires approved checks: {requiredVerificationKinds.join(', ')}. Submit current records in <Link href="/dashboard/provider/compliance">Credentials</Link>. Expired or unapproved checks prevent publishing.</p>}
 
     <section className="card provider-panel"><h2>Notifications</h2>{notifications.length ? <div className="request-list">{notifications.map((item) => <article className="request-card" key={item.id}><p>{item.body}</p><small>{formatDate(item.created_at)}</small>{!item.read_at && <ActionForm action={markNotificationReadAction}><input type="hidden" name="notification_id" value={item.id}/><button className="btn ghost small">Mark read</button></ActionForm>}</article>)}</div> : <p className="muted">No notifications yet.</p>}</section>
 
@@ -84,7 +93,7 @@ export function ProviderDashboard({ profile, serviceCenter, categories, services
           {booking.status === 'in_progress' && <ActionForm action={respondToBookingAction}><input type="hidden" name="booking_id" value={booking.id}/><input type="hidden" name="status" value="completed"/><button className="btn small">Mark complete</button></ActionForm>}
           {booking.status === 'pending' && booking.request_kind === 'quotation' && !quote && <ActionForm action={sendQuotationAction} className="provider-fields quote-form"><input type="hidden" name="booking_id" value={booking.id}/><label>Quote amount<input name="amount" type="number" min="0" step="0.01" required/></label><label>Currency<input name="currency" defaultValue="KES" minLength={3} maxLength={3} required/></label><label className="wide">Note<textarea name="message" minLength={5} maxLength={2000} rows={2} required/></label><button className="btn small">Send quote</button></ActionForm>}
           {quote && <p className="quote-card">Quote sent: {quote.currency} {Number(quote.amount).toLocaleString('en-KE')} · {quote.status}</p>}
-          <details className="message-thread"><summary>Messages ({messages.length})</summary><div className="thread-messages">{messages.map((message: any) => <p className={message.sender_id === profile.profile_id ? 'mine' : ''} key={message.id}>{message.body}<small>{formatDate(message.created_at)}</small></p>)}</div><ActionForm action={sendMessageAction} className="message-form"><input type="hidden" name="booking_id" value={booking.id}/><input type="hidden" name="recipient_id" value={booking.customer_id}/><textarea name="body" maxLength={2000} rows={2} placeholder="Write a message. Avoid ID numbers, passwords, and health details." required/><button className="btn ghost small">Send</button></ActionForm></details>
+          <details className="message-thread"><summary>Messages ({messages.length})</summary><div className="thread-messages">{messages.map((message) => <p className={message.sender_id === profile.profile_id ? 'mine' : ''} key={message.id}>{message.body}<small>{formatDate(message.created_at)}</small></p>)}</div><ActionForm action={sendMessageAction} className="message-form"><input type="hidden" name="booking_id" value={booking.id}/><input type="hidden" name="recipient_id" value={booking.customer_id}/><textarea name="body" maxLength={2000} rows={2} placeholder="Write a message. Avoid ID numbers, passwords, and health details." required/><button className="btn ghost small">Send</button></ActionForm></details>
         </article>;
       })}</div> : <p className="banner">No customer requests yet. Published services will appear in discovery.</p>}
     </section>

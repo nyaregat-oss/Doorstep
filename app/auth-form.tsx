@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 
 import { useActionState, useState } from 'react';
 import { categories } from '@/lib/catalog';
@@ -13,7 +14,7 @@ export function AuthForm({ mode, checkEmail = false, verificationFailed = false,
   const heading = { register: 'Create your account', login: 'Welcome back', reset: 'Reset your password', update: 'Choose a new password' }[mode];
 
   return <main className="wrap auth-wrap">
-    <a className="logo" href="/"><i/>Doorstep</a>
+    <Link className="logo" href="/"><i/>Doorstep</Link>
     <section className="card auth-card" aria-labelledby="auth-title">
       <h1 id="auth-title">{heading}</h1>
       {checkEmail && <p className="auth-message" role="status">Check your email for a verification link to finish creating your account.</p>}{verificationFailed && <p className="auth-error" role="alert">That verification link could not be used. Request a new one or sign in if your account is already verified.</p>}{signOutFailed && <p className="auth-error" role="alert">We could not finish signing you out. Please try signing in again or retry from your dashboard.</p>}
@@ -38,9 +39,9 @@ export function AuthForm({ mode, checkEmail = false, verificationFailed = false,
         {state.message && <p className="auth-message" role="status">{state.message}</p>}
         <button className="btn" type="submit" disabled={pending}>{pending ? 'Please wait…' : { register: 'Create account', login: 'Sign in', reset: 'Send reset link', update: 'Save new password' }[mode]}</button>
       </form>
-      {mode === 'login' && <a className="auth-link" href="/reset-password">Forgot your password?</a>}
-      {mode === 'register' && <p className="note">We’ll email you a verification link before you can sign in. Read the <a href="/privacy">pre-launch privacy information</a>; the final notice is still under legal review.</p>}
-      <p className="auth-switch">{mode === 'register' ? <>Already registered? <a href="/login">Sign in</a></> : mode === 'login' ? <>New to Doorstep? <a href="/register">Create an account</a></> : mode === 'reset' ? <>Remembered it? <a href="/login">Sign in</a></> : <a href="/login">Return to sign in</a>}</p>
+      {mode === 'login' && <Link className="auth-link" href="/reset-password">Forgot your password?</Link>}
+      {mode === 'register' && <p className="note">We’ll email you a verification link before you can sign in. Read the <Link href="/privacy">pre-launch privacy information</Link>; the final notice is still under legal review.</p>}
+      <p className="auth-switch">{mode === 'register' ? <>Already registered? <Link href="/login">Sign in</Link></> : mode === 'login' ? <>New to Doorstep? <Link href="/register">Create an account</Link></> : mode === 'reset' ? <>Remembered it? <Link href="/login">Sign in</Link></> : <Link href="/login">Return to sign in</Link>}</p>
     </section>
   </main>;
 }

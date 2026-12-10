@@ -6,7 +6,33 @@ import { isValidEmail, normalizeEmail } from '@/lib/auth-validation';
 import { categories } from '@/lib/catalog';
 
 type FormState = { error?: string; message?: string };
-const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+function siteUrl(): string | null {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!configured && process.env.NODE_ENV !== 'production') return 'http://localhost:3000';
+  if (!configured) return null;
+  try {
+    const parsed = new URL(configured);
+    const localHttp = parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname);
+    if ((!localHttp && parsed.protocol !== 'https:') || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) return null;
+    return parsed.origin;
+  } catch { return null; }
+}
+
+function logAuthFailure(flow: string, error: unknown) {
+  const candidate = error && typeof error === 'object' ? error as { code?: unknown; status?: unknown; name?: unknown } : {};
+  const code = typeof candidate.code === 'string' && /^[a-z0-9_-]{1,80}$/i.test(candidate.code) ? candidate.code : undefined;
+  const status = typeof candidate.status === 'number' && Number.isInteger(candidate.status) ? candidate.status : undefined;
+  const name = typeof candidate.name === 'string' && /^[a-z0-9 _-]{1,80}$/i.test(candidate.name) ? candidate.name : undefined;
+  console.error(`[doorstep-auth] ${flow} failed`, { code, status, name });
+}
+
+function registrationError(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  if (['email_exists', 'user_already_exists'].includes(code)) return 'An account may already use this email. Try signing in or request a password reset.';
+  if (code === 'weak_password') return 'Choose a stronger password and try again.';
+  if (code === 'invalid_email') return 'Check the email address and try again.';
+  return 'We could not create the account right now. Check your details and try again.';
+}
 
 export async function registerAction(_state: FormState, formData: FormData): Promise<FormState> {
   const fullName = String(formData.get('full_name') || '').trim();
@@ -21,23 +47,29 @@ export async function registerAction(_state: FormState, formData: FormData): Pro
   if (phone.length > 32 || (phone && (!/^\+?[0-9 ()-]+$/.test(phone) || phone.replace(/\D/g, '').length < 7 || phone.replace(/\D/g, '').length > 15))) return { error: 'Enter a valid phone number, or leave the field blank.' };
   if (role === 'provider' && (businessName.length < 2 || businessName.length > 120 || location.length < 2 || location.length > 160 || !categories.some(([name]) => name === category))) return { error: 'Enter your business name, choose a service category, and add your town or area.' };
 
+  const baseUrl = siteUrl();
+  if (!baseUrl) return { error: 'Set NEXT_PUBLIC_SITE_URL to this deployment’s HTTPS domain and add its /auth/callback URL to the Supabase Auth redirect allowlist.' };
   let supabase;
-  try { supabase = await createClient(); } catch { return { error: 'Doorstep authentication is not configured yet. Add the Supabase settings to .env.local.' }; }
-  const { error } = await supabase.auth.signUp({
-    email, password,
-    options: {
-      emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(role === 'provider' ? '/dashboard/provider' : '/dashboard/customer')}`,
-      data: {
-        full_name: fullName,
-        phone,
-        role,
-        business_name: businessName,
-        category,
-        location,
+  try { supabase = await createClient(); } catch (error) {
+    logAuthFailure('register configuration', error);
+    return { error: 'Doorstep authentication is not configured. Check the Supabase project URL and public anon or publishable key.' };
+  }
+  try {
+    const { error } = await supabase.auth.signUp({
+      email, password,
+      options: {
+        emailRedirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent(role === 'provider' ? '/dashboard/provider' : '/dashboard/customer')}`,
+        data: { full_name: fullName, phone, role, business_name: businessName, category, location },
       },
-    },
-  }).catch(() => ({ error: new Error('Authentication service unavailable') }));
-  if (error) return { error: 'We could not create the account with those details. Check the information and try again.' };
+    });
+    if (error) {
+      logAuthFailure('register', error);
+      return { error: registrationError(error) };
+    }
+  } catch (error) {
+    logAuthFailure('register transport', error);
+    return { error: 'We could not reach the authentication service. Check your connection and try again.' };
+  }
   return redirect('/login?checkEmail=1');
 }
 
@@ -46,10 +78,26 @@ export async function loginAction(_state: FormState, formData: FormData): Promis
   const password = String(formData.get('password') || '');
   if (!isValidEmail(email) || !password || password.length > 128) return { error: 'Email or password is incorrect, or the email has not been verified.' };
   let supabase;
-  try { supabase = await createClient(); } catch { return { error: 'Doorstep authentication is not configured yet. Add the Supabase settings to .env.local.' }; }
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password }).catch(() => ({ data: { user: null }, error: new Error('Authentication service unavailable') }));
+  try { supabase = await createClient(); } catch (error) {
+    logAuthFailure('login configuration', error);
+    return { error: 'Doorstep authentication is not configured. Check the Supabase project URL and public anon or publishable key.' };
+  }
+  let data;
+  let error;
+  try { ({ data, error } = await supabase.auth.signInWithPassword({ email, password })); }
+  catch (requestError) {
+    logAuthFailure('login transport', requestError);
+    return { error: 'We could not reach the authentication service. Check your connection and try again.' };
+  }
+  if (error) logAuthFailure('login', error);
   if (error || !data.user) return { error: 'Email or password is incorrect, or the email has not been verified.' };
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+  const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+  if (profileError || !profile || !['customer', 'provider'].includes(profile.role)) {
+    if (profileError) logAuthFailure('login profile lookup', profileError);
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) logAuthFailure('login cleanup', signOutError);
+    return { error: 'Your account profile is not ready yet. Please try again later or contact Doorstep support.' };
+  }
   return redirect(profile?.role === 'provider' ? '/dashboard/provider' : '/dashboard/customer');
 }
 
@@ -57,11 +105,16 @@ export async function requestPasswordResetAction(_state: FormState, formData: Fo
   const email = normalizeEmail(formData.get('email'));
   if (!isValidEmail(email)) return { message: 'If an account matches that email, password reset instructions will arrive shortly.' };
   try {
+    const baseUrl = siteUrl();
+    if (!baseUrl) throw new Error('NEXT_PUBLIC_SITE_URL is missing or invalid');
     const supabase = await createClient();
-    await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent('/reset-password?mode=update')}`,
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent('/reset-password?mode=update')}`,
     });
-  } catch { /* Keep the same response to avoid revealing account or configuration state. */ }
+    if (error) logAuthFailure('password reset request', error);
+  } catch (error) {
+    logAuthFailure('password reset request', error);
+  }
   return { message: 'If an account matches that email, password reset instructions will arrive shortly.' };
 }
 
@@ -69,8 +122,17 @@ export async function updatePasswordAction(_state: FormState, formData: FormData
   const password = String(formData.get('password') || '');
   if (password.length < 8 || password.length > 128) return { error: 'Choose a password between 8 and 128 characters.' };
   let supabase;
-  try { supabase = await createClient(); } catch { return { error: 'The password reset session is unavailable. Request a new reset email.' }; }
-  const { error } = await supabase.auth.updateUser({ password }).catch(() => ({ error: new Error('Authentication service unavailable') }));
+  try { supabase = await createClient(); } catch (error) {
+    logAuthFailure('password update configuration', error);
+    return { error: 'The password reset session is unavailable. Request a new reset email.' };
+  }
+  let error;
+  try { ({ error } = await supabase.auth.updateUser({ password })); }
+  catch (requestError) {
+    logAuthFailure('password update transport', requestError);
+    return { error: 'We could not reach the authentication service. Request a new reset email and try again.' };
+  }
+  if (error) logAuthFailure('password update', error);
   if (error) return { error: 'We could not update the password. Request a new reset email and try again.' };
   return { message: 'Your password has been updated. You can now sign in.' };
 }
@@ -81,9 +143,11 @@ export async function logoutAction() {
     const supabase = await createClient();
     const { error } = await supabase.auth.signOut();
     failed = Boolean(error);
-  } catch {
+  } catch (error) {
     failed = true;
+    logAuthFailure('sign out', error);
   }
+  if (failed) console.error('[doorstep-auth] sign out returned an error');
   if (failed) redirect('/login?signout=0');
   redirect('/');
 }

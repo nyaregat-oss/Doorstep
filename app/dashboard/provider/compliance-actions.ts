@@ -58,6 +58,6 @@ export async function submitVerificationAction(formData: FormData) {
     redirect('/dashboard/provider/compliance?submitted=1');
   }
   if (errorCode === 'login') redirect('/login');
-  if (errorCode === 'role') redirect('/dashboard');
+  if (errorCode === 'role') redirect('/dashboard/customer');
   redirect(`/dashboard/provider/compliance?error=${errorCode}`);
 }

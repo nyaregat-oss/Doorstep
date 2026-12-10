@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { submitTrustReport } from './actions';
@@ -19,7 +20,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   } catch { /* Keep the reporting instructions visible without database configuration. */ }
 
   return <main className="wrap auth-wrap">
-    <a className="logo" href="/"><i/>Doorstep</a>
+    <Link className="logo" href="/"><i/>Doorstep</Link>
     <section className="card auth-card">
       <p className="eyebrow">Safety and service support</p>
       <h1>Report a concern</h1>
@@ -32,9 +33,9 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         <label>Booking ID (optional)<input name="booking_id" maxLength={36} placeholder="Paste the request ID if relevant"/></label>
         <label>What happened?<textarea name="description" minLength={10} maxLength={3000} rows={5} required placeholder="Share only details needed to review this concern."/></label>
         <button className="btn" type="submit">Submit report</button>
-      </form> : <p className="note"><a href="/login">Sign in</a> to report a concern. If you cannot access your account, use the support channel provided to you.</p>}
+      </form> : <p className="note"><Link href="/login">Sign in</Link> to report a concern. If you cannot access your account, use the support channel provided to you.</p>}
       {reports.length > 0 && <section className="provider-panel"><h2>Your recent reports</h2><ul>{reports.map((report) => <li key={report.id}>{report.report_kind.replaceAll('_', ' ')} · {report.status.replaceAll('_', ' ')} · {new Date(report.created_at).toLocaleDateString('en-KE')}</li>)}</ul></section>}
-      <a className="auth-link" href="/privacy">Read privacy information</a>
+      <Link className="auth-link" href="/privacy">Read privacy information</Link>
     </section>
   </main>;
 }

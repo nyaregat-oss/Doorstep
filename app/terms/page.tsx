@@ -1,10 +1,11 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Marketplace information | Doorstep' };
 
 export default function TermsPage() {
   return <main className="wrap auth-wrap">
-    <a className="logo" href="/"><i/>Doorstep</a>
+    <Link className="logo" href="/"><i/>Doorstep</Link>
     <section className="card auth-card">
       <p className="eyebrow">Marketplace information · pre-launch draft</p>
       <h1>Before you make a service agreement</h1>
@@ -16,9 +17,9 @@ export default function TermsPage() {
       <h2>Provider roles and responsibility</h2>
       <p>The “provider” account type is a marketplace role in the prototype. It does not determine whether a person is an employee, independent provider, agent, or another legal category. Doorstep does not guarantee a service outcome, professional licence, insurance cover, or safety. Category and licence checks are not yet approved for live work.</p>
       <h2>Safety and complaints</h2>
-      <p>Do not accept work beyond your training, licence, or safe working conditions. Stop work if an immediate hazard arises. Use the <a href="/report">report form</a> to record a safety issue or complaint; it is not an emergency response service.</p>
+      <p>Do not accept work beyond your training, licence, or safe working conditions. Stop work if an immediate hazard arises. Use the <Link href="/report">report form</Link> to record a safety issue or complaint; it is not an emergency response service.</p>
       <p className="note">This draft must not be used as a substitute for final platform terms or consumer disclosures. Doorstep remains in development and live service categories are disabled until compliance review is recorded.</p>
-      <a className="auth-link" href="/privacy">Read the pre-launch privacy information</a>
+      <Link className="auth-link" href="/privacy">Read the pre-launch privacy information</Link>
     </section>
   </main>;
 }

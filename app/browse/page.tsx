@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { categories as sampleCategories } from '@/lib/catalog';
 import { getSampleProviders, sampleAreas } from '@/lib/marketplace-data';
 import { createClient } from '@/lib/supabase/server';
+import { hasSupabasePublicConfig } from '@/lib/supabase/config';
 import type { Metadata } from 'next';
 import { NearbyResults } from './nearby-results';
 
@@ -60,7 +62,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const requestedPage = Number.parseInt(safeText(params.page, 5), 10);
   const livePage = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 1000) : 1;
   const pageSize = 24;
-  const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const configured = hasSupabasePublicConfig();
   const samples: Listing[] = getSampleProviders().map((provider) => ({
     id: provider.id,
     providerId: provider.id,
@@ -168,12 +170,12 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     <p className="browse-location">{listing.location}</p>
     <p className="browse-price">From {formatPrice(listing.price, listing.currency)}</p>
     {listing.source === 'sample' && <p className="note">{listing.availability}</p>}
-    <div className="browse-card-foot"><span className={`tag ${listing.source === 'sample' ? 'sample-tag' : ''}`}>{listing.source === 'sample' ? 'Sample listing' : 'Provider listing'}</span><a className="btn ghost small" href={`/providers/${listing.providerId}`}>View profile</a></div>
+    <div className="browse-card-foot"><span className={`tag ${listing.source === 'sample' ? 'sample-tag' : ''}`}>{listing.source === 'sample' ? 'Sample listing' : 'Provider listing'}</span><Link className="btn ghost small" href={`/providers/${listing.providerId}`}>View profile</Link></div>
   </article>;
 
   return <main className="wrap browse-page">
-    <a className="back" href="/">← Back to Doorstep</a>
-    <header className="browse-heading"><div><p className="eyebrow">Doorstep marketplace</p><h1>Browse services</h1><p className="sub">Find services offered by professionals in counties, towns, and neighbourhoods across Kenya.</p></div><a className="btn ghost" href="/register?role=provider">List your service</a></header>
+    <Link className="back" href="/">← Back to Doorstep</Link>
+    <header className="browse-heading"><div><p className="eyebrow">Doorstep marketplace</p><h1>Browse services</h1><p className="sub">Find services offered by professionals in counties, towns, and neighbourhoods across Kenya.</p></div><Link className="btn ghost" href="/register?role=provider">List your service</Link></header>
     {!configured && <p className="banner">Showing clearly labeled sample professionals. Connect Supabase to include live provider listings.</p>}
     {liveError && <p className="auth-error" role="alert">Live listings or categories could not load. Apply the database migrations and check your Supabase setup.</p>}
     <form className="card browse-filters" action="/browse" method="get">
@@ -184,7 +186,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
       <label>Availability<select name="availability" defaultValue={availability}><option value="">Any availability</option><option value="today">Available today</option><option value="tomorrow">Available tomorrow</option><option value="this-week">Available this week</option><option value="weekends">Available weekends</option></select></label>
       <label>Minimum rating<select disabled aria-label="Minimum rating"><option>Ratings unlock after real reviews are available</option></select></label>
       <label>Sort by<select name="sort" defaultValue={priceSort ? 'price' : 'newest'}><option value="newest">Recently added</option><option value="price">Lowest price</option></select></label>
-      <div className="browse-actions"><button className="btn" type="submit">Search</button><a className="btn ghost" href="/browse">Clear filters</a></div>
+      <div className="browse-actions"><button className="btn" type="submit">Search</button><Link className="btn ghost" href="/browse">Clear filters</Link></div>
     </form>
 
     <NearbyResults configured={configured} query={q} location={safeText(params.location)} category={category} maxPrice={maxPrice} availability={availability}/>
@@ -192,10 +194,10 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     {configured && <section className="browse-results-section"><div className="panel-heading"><div><h2>Live provider listings</h2><p className="muted">{liveTotal} live services match these filters.</p></div><span className="browse-page-label">Page {livePage} of {livePageCount}</span></div>
       {liveError && <p className="auth-error" role="alert">Live listings, categories, or availability could not load. Apply the database migrations and check your Supabase setup.</p>}
       {!liveError && liveMatches.length > 0 ? <div className="browse-grid">{liveMatches.map(renderCard)}</div> : !liveError && <p className="card browse-empty">No live listings match these filters yet.</p>}
-      {liveTotal > pageSize && <nav className="browse-pagination" aria-label="Live listings pages">{livePage > 1 && <a className="btn ghost small" href={pageUrl(livePage - 1)}>Previous</a>}<span>Page {livePage} of {livePageCount}</span>{livePage < livePageCount && <a className="btn ghost small" href={pageUrl(livePage + 1)}>Next</a>}</nav>}
+      {liveTotal > pageSize && <nav className="browse-pagination" aria-label="Live listings pages">{livePage > 1 && <Link className="btn ghost small" href={pageUrl(livePage - 1)}>Previous</Link>}<span>Page {livePage} of {livePageCount}</span>{livePage < livePageCount && <Link className="btn ghost small" href={pageUrl(livePage + 1)}>Next</Link>}</nav>}
     </section>}
     <section className="browse-results-section"><div className="panel-heading"><div><h2>Sample professionals</h2><p className="muted">{sampleMatches.length} illustrative profiles across the 16 service categories.</p></div><span className="tag sample-tag">Sample data</span></div>
-      {sampleMatches.length > 0 ? <div className="browse-grid">{sampleMatches.map(renderCard)}</div> : <section className="card browse-empty"><h2>No sample profiles match</h2><p>Try clearing a filter. Sample profiles stay separate from real provider listings.</p><a className="btn" href="/browse">Clear filters</a></section>}
+      {sampleMatches.length > 0 ? <div className="browse-grid">{sampleMatches.map(renderCard)}</div> : <section className="card browse-empty"><h2>No sample profiles match</h2><p>Try clearing a filter. Sample profiles stay separate from real provider listings.</p><Link className="btn" href="/browse">Clear filters</Link></section>}
     </section>
     <p className="note browse-disclaimer">Sample providers and availability are illustrative only. Ratings, reviews, and verification appear only when backed by real marketplace records.</p>
   </main>;

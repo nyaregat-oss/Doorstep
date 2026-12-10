@@ -1,11 +1,13 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { ProviderDashboard } from './provider-dashboard';
 import { logoutAction } from '../../auth-actions';
+import { hasSupabasePublicConfig } from '@/lib/supabase/config';
 
 export default async function ProviderPage() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return <main className="wrap auth-wrap"><a className="logo" href="/"><i/>Doorstep</a><section className="card dash-card"><h1>Supabase setup needed</h1><p>Add your Supabase project URL and anon key to `.env.local`, then apply the migrations in `supabase/migrations`.</p><a className="btn" href="/">Back to home</a></section></main>;
+  if (!hasSupabasePublicConfig()) {
+    return <main className="wrap auth-wrap"><Link className="logo" href="/"><i/>Doorstep</Link><section className="card dash-card"><h1>Supabase setup needed</h1><p>Add your Supabase project URL and anon key to `.env.local`, then apply the migrations in `supabase/migrations`.</p><Link className="btn" href="/">Back to home</Link></section></main>;
   }
 
   const supabase = await createClient();
@@ -26,7 +28,7 @@ export default async function ProviderPage() {
   ]);
 
   if (!providerResult.data) {
-    return <main className="wrap auth-wrap"><a className="logo" href="/"><i/>Doorstep</a><section className="card dash-card"><h1>Business profile unavailable</h1><p>The provider profile could not be loaded. Apply the foundation migration and sign in again.</p><form action={logoutAction}><button className="btn ghost" type="submit">Sign out</button></form></section></main>;
+    return <main className="wrap auth-wrap"><Link className="logo" href="/"><i/>Doorstep</Link><section className="card dash-card"><h1>Business profile unavailable</h1><p>The provider profile could not be loaded. Apply the foundation migration and sign in again.</p><form action={logoutAction}><button className="btn ghost" type="submit">Sign out</button></form></section></main>;
   }
 
   const categoryReview = providerResult.data.category_id

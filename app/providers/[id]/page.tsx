@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSampleProvider } from '@/lib/marketplace-data';
 import { createClient } from '@/lib/supabase/server';
+import { hasSupabasePublicConfig } from '@/lib/supabase/config';
 import { SampleBookingForm } from './sample-booking-form';
 import { RequestServiceForm } from './request-service-form';
 import type { Metadata } from 'next';
@@ -32,7 +34,7 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
       { name: 'Larger project', price: sample.startingPrice * 4, currency: 'KES' },
     ];
     return <main className="wrap profile-page">
-      <a className="back" href="/browse">← Back to services</a>
+      <Link className="back" href="/browse">← Back to services</Link>
       <header className="card profile-header"><div className="av profile-avatar">{sample.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</div><div><p className="eyebrow">{sample.category}</p><h1>{sample.businessName}</h1><p className="muted">{sample.location}</p></div><span className="tag sample-tag">Sample profile</span></header>
       <div className="profile-grid"><div>
         <section className="card profile-section"><h2>About</h2><p>{sample.about}</p><p className="muted">{sample.categoryDescription}</p></section>
@@ -46,7 +48,7 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
     </main>;
   }
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) notFound();
+  if (!hasSupabasePublicConfig()) notFound();
   const supabase = await createClient();
   const { data: rawProfile, error } = await supabase.from('provider_profiles').select('profile_id, business_name, location, bio, years_experience, categories(name)').eq('profile_id', id).maybeSingle();
   if (error || !rawProfile) notFound();
@@ -69,7 +71,7 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
   const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   return <main className="wrap profile-page">
-    <a className="back" href="/browse">← Back to services</a>
+    <Link className="back" href="/browse">← Back to services</Link>
     <header className="card profile-header"><div className="av profile-avatar">{profile.business_name.trim().slice(0, 1).toUpperCase()}</div><div><p className="eyebrow">{profile.categories?.name || 'Service provider'}</p><h1>{profile.business_name}</h1><p className="muted">{profile.location}</p></div></header>
     <div className="profile-grid"><div>
       <section className="card profile-section"><h2>About</h2><p>{profile.bio || 'This provider has not added a business description yet.'}</p>{profile.years_experience > 0 && <p className="muted">{profile.years_experience} years of experience</p>}</section>

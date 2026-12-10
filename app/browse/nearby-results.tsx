@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { createBrowserSupabaseClient } from '@/lib/supabase/browser';
 import { roundToApproximate } from '@/lib/location';
 
@@ -104,7 +105,7 @@ export function NearbyResults({ configured, query, location, category, maxPrice,
       {item.description && <p className="muted">{item.description}</p>}
       <p className="browse-location">{item.location} · {Number(item.distance_km).toFixed(1)} km away</p>
       <p className="browse-price">From {formatPrice(item.starting_price, item.currency)}</p>
-      <div className="browse-card-foot"><span className="tag">Provider listing</span><a className="btn ghost small" href={`/providers/${item.provider_id}`}>View profile</a></div>
+      <div className="browse-card-foot"><span className="tag">Provider listing</span><Link className="btn ghost small" href={`/providers/${item.provider_id}`}>View profile</Link></div>
     </article>)}</div>}
   </section>;
 }
