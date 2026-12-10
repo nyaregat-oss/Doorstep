@@ -19,18 +19,33 @@ function siteUrl(): string | null {
 }
 
 function logAuthFailure(flow: string, error: unknown) {
-  const candidate = error && typeof error === 'object' ? error as { code?: unknown; status?: unknown; name?: unknown } : {};
+  const candidate = error && typeof error === 'object'
+    ? error as { code?: unknown; status?: unknown; name?: unknown; message?: unknown }
+    : {};
   const code = typeof candidate.code === 'string' && /^[a-z0-9_-]{1,80}$/i.test(candidate.code) ? candidate.code : undefined;
   const status = typeof candidate.status === 'number' && Number.isInteger(candidate.status) ? candidate.status : undefined;
   const name = typeof candidate.name === 'string' && /^[a-z0-9 _-]{1,80}$/i.test(candidate.name) ? candidate.name : undefined;
-  console.error(`[doorstep-auth] ${flow} failed`, { code, status, name });
+  const message = typeof candidate.message === 'string'
+    ? candidate.message
+      .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[redacted email]')
+      .replace(/https?:\/\/[^\s"'<>]+/gi, '[redacted URL]')
+      .replace(/\bBearer\s+[^\s]+/gi, 'Bearer [redacted]')
+      .replace(/\b(?:sb_(?:publishable|secret)_[a-z0-9_-]+|eyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)\b/gi, '[redacted key]')
+      .replace(/\+?\d[\d\s().-]{6,}\d/g, '[redacted number]')
+      .replace(/[\r\n\t]+/g, ' ')
+      .slice(0, 240)
+    : undefined;
+  console.error(`[doorstep-auth] ${flow} failed`, { code, status, name, message });
 }
 
 function registrationError(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
   if (['email_exists', 'user_already_exists'].includes(code)) return 'An account may already use this email. Try signing in or request a password reset.';
   if (code === 'weak_password') return 'Choose a stronger password and try again.';
-  if (code === 'invalid_email') return 'Check the email address and try again.';
+  if (['invalid_email', 'email_address_invalid'].includes(code)) return 'Check the email address and try again.';
+  if (['signup_disabled', 'email_provider_disabled'].includes(code)) return 'New account registration is disabled for the connected authentication project. Contact Doorstep support.';
+  if (['over_email_send_rate_limit', 'over_request_rate_limit'].includes(code)) return 'Too many account or verification attempts were made. Wait a few minutes and try again.';
+  if (code === 'unexpected_failure') return 'The authentication service could not finish account setup. Please try again shortly; if it continues, contact Doorstep support.';
   return 'We could not create the account right now. Check your details and try again.';
 }
 
