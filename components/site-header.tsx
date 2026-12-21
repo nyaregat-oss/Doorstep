@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { hasSupabasePublicConfig } from '@/lib/supabase/config';
 import { SiteHeaderClient, type HeaderSession } from './site-header-client';
 
 export async function SiteHeader() {
@@ -8,7 +9,7 @@ export async function SiteHeader() {
     unreadNotifications: 0,
   };
 
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (hasSupabasePublicConfig()) {
     try {
       const supabase = await createClient();
       const {
